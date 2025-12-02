@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>수원 문화재 퀴즈</title>
+  <style>
+    body {
+      font-family: 'Pretendard','Noto Sans KR', sans-serif;
+      background: linear-gradient(180deg, #faf7f2, #e7e0d8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding-top: 50px;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    #quiz-box {
+      padding: 40px 35px;
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+      width: 90%;
+      max-width: 600px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 30px;
+      line-height: 1.5;
+    }
+
+    button {
+      display: block;
+      width: 100%;
+      margin: 12px auto;
+      padding: 18px 20px;
+      border: 2px solid #ddd;
+      border-radius: 14px;
+      background: #fff;
+      color: #333;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.04);
+    }
+
+    button:hover {
+      border-color: #7a5533;
+      background: #fdf9f5;
+      transform: translateY(-2px);
+    }
+
+    .explanation {
+      margin-top: 15px;
+      font-size: 1.1rem;
+      text-align: center;
+    }
+
+    .correct { color: #2a7a2a; font-weight: bold; font-size: 23px; }
+    .wrong { color: #b22; font-weight: bold;  font-size: 23px; }
+
+    .result-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin-top: 15px;
+      color: #333;
+    }
+
+    .rank-box {
+      margin-top: 30px;
+      text-align: left;
+      background: #faf7f2;
+      padding: 15px;
+      border-radius: 12px;
+    }
+
+    .rank-box h3 {
+      margin-top: 0;
+    }
+/* 모바일 화면에서는 글자 크기 줄이기 */
+@media (max-width: 600px) {
+  h1 {
+    font-size: 1.1rem;
+  }
+}
+
+
+  </style>
+</head>
+<body>
+  <div id="quiz-box">
+    <h1>수원 문화재 퀴즈</h1>
+
+ <img src="https://xodnjs0607-bot.github.io/sws/KakaoTalk_20251128_224910528.jpg" 
+       style="width:100%; border-radius:12px; margin-bottom:20px;">
+    
+    <button onclick="startQuiz()">시작하기</button>
+  </div>
+
+  <script>
+
+function getBarColor(percent) {
+  if (percent <= 10) return "#ffcc00";   // 상위 10% → 금색
+  if (percent <= 30) return "#6aa5ff";   // 상위 30% → 파란색
+  if (percent <= 60) return "#8ad07f";   // 상위 60% → 초록색
+  return "#d0d0d0";                      // 나머지 → 회색
+}
+
+function getMessage(score) {
+  if (score >= 9) return "🔥 완벽합니다!  문화재 전문가 수준이에요!";
+  if (score >= 7) return "😄 훌륭해요! 문화재 지식이 남다르네요!";
+  if (score >= 4) return "🙂 나쁘지 않아요! 조금만 더 공부하면 완전 정복!";
+  return "💪 도전 정신 최고! 다음엔 더 잘할 수 있어요!";
+}
+
+function getPercentile(correct, total) {
+  const x = correct; // 문제 수가 10개일 때 그대로 사용
+
+  // 정확히 지정한 지점은 그대로 반환
+  if (x === 10) return 1.3;   // 1%대
+  if (x === 9)  return 5.0;   // 5%대
+  if (x === 8)  return 11.0;  // 약 11%
+  if (x === 4)  return 70.0;  // 70%대
+
+  // 나머지는 자연스럽게 보간
+  // 10~9
+  if (x > 9) return 1.3 + (5.0 - 1.3) * (10 - x) / 1;
+  // 9~8
+  if (x > 8) return 5.0 + (11.0 - 5.0) * (9 - x) / 1;
+  // 8~4
+  if (x > 4) return 11.0 + (70.0 - 11.0) * (8 - x) / 4;
+  // 4 이하
+  return 70.0 + (97.0 - 70.0) * (4 - x) / 4;
+}
+
+	
+
+  // ✔ 여기 추가!
+  Math.erf = function (x) {
+    const sign = (x >= 0) ? 1 : -1;
+    x = Math.abs(x);
+
+    const a1 = 0.254829592;
+    const a2 = -0.284496736;
+    const a3 = 1.421413741;
+    const a4 = -1.453152027;
+    const a5 = 1.061405429;
+    const p = 0.3275911;
+
+    const t = 1 / (1 + p * x);
+    const y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1)
+                * t * Math.exp(-x * x);
+
+    return sign * y;
+  };
+
+  function normalCDF(z) {
+      return (1.0 + Math.erf(z / Math.sqrt(2))) / 2.0;
+  }
+
+ 
+       function normalCDF(z) {
+      return (1.0 + Math.erf(z / Math.sqrt(2))) / 2.0;
+    }
+
+    function estimatePercentile(correctCount, totalQuestions) {
+      const mean = totalQuestions * 0.6;
+      const sd = totalQuestions * 0.15;
+
+      const z = (correctCount - mean) / sd;
+      const percentile = normalCDF(z) * 100;
+
+      return percentile.toFixed(1);
+    }
+    
+    const quizBox = document.getElementById("quiz-box");
+
+
+    const questions = [
+      { q: "다음 설명이 의미하는 문화재는 무엇일까요?\n\"수원시의 역사와 자연경관을 함께 보여주는 장안구의 소나무 숲\"",
+        options: ["꽃뫼 제사 유적지", "노송지대", "수원 구 부국원", "수원화성 동장대"],
+        answer: 1,
+        explain: "수원시 장안구의 노송지대는 조선 시대부터 보존되어 온 소나무 숲으로, 수원의 역사와 자연경관을 함께 보여주는 중요한 문화자원입니다. 정조 시대에도 의미 있게 관리되었던 장소로 알려져 있습니다.",
+	img: "https://img1.daumcdn.net/thumb/R800x0/?scode=mtistory2&fname=https:%2F%2Fblog.kakaocdn.net%2Fdn%2Fbaml6g%2FbtqVIbNzHJK%2FZbo2jbyBfStSUeLQiyH5gk%2Fimg.jpg" },
+
+      { q: "숙지산 채석장은 어떤 용도로 돌을 채취하던 곳일까요?",
+        options: ["수원화성 축조", "궁궐 단청 작업", "도자기 제작", "농업용 배수로"],
+        answer: 0,
+        explain: "숙지산 채석장은 수원화성을 축조하기 위해 돌을 채취하던 공간입니다. 성벽과 건물의 구조물을 만들기 위해 직접 채석하고 다듬어 사용한 흔적이 남아 있어, 화성 축조 공사의 핵심 유적 중 하나입니다.",
+	img: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/%EC%88%99%EC%A7%80%EC%82%B0_%ED%99%94%EC%84%B1_%EC%B1%84%EC%84%9D%EC%9E%A5.jpg/544px-%EC%88%99%EC%A7%80%EC%82%B0_%ED%99%94%EC%84%B1_%EC%B1%84%EC%84%9D%EC%9E%A5.jpg" },
+
+      { q: "꽃뫼 제사 유적지는 어느 시대부터 마을 제사를 지내온 곳인가요?",
+        options: ["삼국 시대", "고려 시대", "조선 후기", "근대 초기"],
+        answer: 0,
+        explain: "꽃뫼 제사 유적지는 삼국 시대부터 마을 제사를 지내온 전통 제례 공간입니다. 이곳은 지역 공동체의 신앙과 풍습이 오랜 시간 유지되어 온 중요한 장소로 평가됩니다.",
+	img: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/%EA%BD%83%EB%AB%BC_%EC%A0%9C%EC%82%AC%EC%9C%A0%EC%A0%81%EC%A7%80.jpg/544px-%EA%BD%83%EB%AB%BC_%EC%A0%9C%EC%82%AC%EC%9C%A0%EC%A0%81%EC%A7%80.jpg" },
+
+      { q: "여기산 유적지는 어떤 시대의 생활 흔적이 남아 있을까요?",
+        options: ["청동기·원삼국 시대", "조선 시대", "근대 산업 시대", "일제강점기"],
+        answer: 0,
+        explain: "여기산 유적지에서는 청동기 시대와 원삼국 시대의 생활 흔적이 발견되었습니다. 오래전부터 이 지역에 사람이 거주했고 다양한 문화를 형성했음을 보여주는 고고학적으로 중요한 유적입니다.",
+	img: "https://ojsfile.ohmynews.com/STD_IMG_FILE/2012/0713/IE001463652_STD.jpg" },
+
+      { q: "수원화성 동장대(연무대)의 기능으로 올바른 것은?",
+        options: ["국왕의 생일 기념 누각", "군사 지휘와 훈련을 담당한 장대", "수원부 세금 징수 장소", "왕실 서적 보관소"],
+        answer: 1,
+        explain: "동장대(연무대)는 군사를 지휘하고 훈련을 실시하던 지휘소 역할을 했습니다. 정조가 군사 체계를 강화하기 위해 특별히 설계한 장소로, 실제 군사 훈련도 이곳에서 이루어졌습니다." ,
+	img: "http://tong.visitkorea.or.kr/cms/resource/86/2367186_image2_1.JPG"},
+
+      { q: "낙남헌은 어떤 행사나 용도로 사용된 건물일까요?",
+        options: ["공식 행사·연회 공간", "군사 훈련 마당", "농기구 제작소", "왕실 서고"],
+        answer: 0,
+        explain: "낙남헌은 공식 행사나 연회를 열던 건물입니다. 정조가 신하들을 접견하거나 지방에서 올라온 관리들을 맞이하던 공간으로, 외교적·행정적 기능을 하는 중요한 건물이었습니다.",
+	img: "https://cdn.24news.kr/news/photo/202106/203684_204337_382.jpg" },
+
+      { q: "수원 구 부국원은 어떤 시대의 건축물일까요?",
+        options: ["조선 시대", "대한제국 시대", "일제강점기", "광복 후"],
+        answer: 2,
+        explain: "수원 구 부국원은 일제강점기에 지어진 근대 금융 건물입니다. 당시 금융 업무를 담당하던 기관으로, 근대 건축 양식을 갖춘 건물로서 보존 가치가 높습니다.",
+	img: "https://cdn.tournews21.com/news/photo/201811/30198_61732_4230.jpg" },
+
+      { q: "수원역 급수탑은 어떤 기능을 하던 시설일까요?",
+        options: ["군사 신호 전달", "기차에 물 공급", "농업용 저수지", "화물 창고"],
+        answer: 1,
+        explain: "수원역 급수탑은 증기기관차에 물을 공급하던 시설입니다. 물이 없으면 운행할 수 없는 증기기관차의 특성상 필수적인 시설이었으며, 현재는 근대 문화유산으로 남아 있습니다.",
+	img: "https://img1.yna.co.kr/photo/yna/YH/2020/03/09/PYH2020030902580000500_P4.jpg" },
+
+      { q: "수원 화성 공사에 정약용이 적용한 도르래 기반의 기계는?",
+        options: ["거중기", "측우기", "자격루", "앙부일구"],
+        answer: 0,
+        explain: "거중기는 도르래 원리를 이용해 무거운 석재 등을 들어 올리는 장치로, 정약용이 중국의 기계서를 참고·응용해 고안한 장비입니다. 수원화성 축성 때 거중기(와 녹로 등)가 공사 효율을 크게 높여 공사 기간을 단축하는 데 기여했습니다.",
+	img: "https://images.gettyimageskorea.com/t500/07/020/mmya13007020.jpg" },
+
+      { q: "수원 화성을 축조한 왕은 누구일까요?",
+        options: ["정조", "영조", "태종", "세종"],
+        answer: 0,
+        explain: "수원화성은 조선 제22대 왕 정조가 아버지 사도세자의 능을 옮기고 왕도의 기반을 삼기 위해 축성한 성곽입니다. 정조의 정치적·효심적 의도가 축성 배경에 있으며, 정조 시대(1790년대)에 집중적으로 건설되었습니다.",
+	img: "https://upload.wikimedia.org/wikipedia/commons/b/b5/%C3%87oson_Kral%C4%B1_Conqco.jpg" }
+    ];
+
+    let index = 0;
+    let score = 0;
+    let name = "";
+    let currentOptions = [];
+
+    // 🔥 랜덤 셔플 함수
+    function shuffle(array){
+      return array.sort(() => Math.random() - 0.5);
+    }
+
+    function startQuiz(){
+     
+      index = 0;
+      score = 0;
+
+      // 🔥 문제 섞기
+      shuffle(questions);
+
+      renderQuestion();
+    }
+
+    function renderQuestion(){
+      const q = questions[index];
+
+      // 🔥 보기 섞기 (원래 index 저장)
+      currentOptions = q.options
+        .map((o, i) => ({ text: o, index: i }))
+        .sort(() => Math.random() - 0.5);
+
+      quizBox.innerHTML = `
+        <h1>${q.q.replace(/\n/g,"<br>")}</h1>
+        ${currentOptions.map((o, i) =>
+          `<button onclick="selectOption(${i})">${o.text}</button>`
+        ).join('')}
+      `;
+    }
+
+    function selectOption(i){
+  const q = questions[index];
+
+  const selectedOriginalIndex = currentOptions[i].index;
+  const correct = selectedOriginalIndex === q.answer;
+  if(correct) score++;
+
+  // 틀렸을 때 정답 표시용
+  const correctAnswerText = q.options[q.answer];
+
+  quizBox.innerHTML = `
+    <h1>${q.q.replace(/\n/g,"<br>")}</h1>
+
+    <p class="${correct ? 'correct' : 'wrong'}" style="font-size:23px; font-weight:bold;">
+      ${
+        correct
+        ? "정답입니다!"
+       : `틀렸습니다! <span style="color:#000; font-weight:700; font-size: 20px">정답: ${correctAnswerText}</span>`
+      }
+    </p>
+
+    ${q.img ? `<img src="${q.img}" style="width:100%; border-radius:12px; margin:15px 0;">` : ""}
+
+    <div class="explanation">${q.explain}</div>
+  `;
+
+  quizBox.innerHTML +=
+    index === questions.length - 1
+    ? `<button onclick="endQuiz()">결과 보기</button>`
+    : `<button onclick="nextQuestion()">다음 문제</button>`;
+}
+
+
+
+
+    function nextQuestion(){
+      index++;
+      renderQuestion();
+    }
+
+function endQuiz() {
+  const correctCount = score;
+  const total = questions.length;
+  const percent = getPercentile(correctCount, total);
+
+  // ⭐ 점수에 따른 칭찬 메시지
+  const message = getMessage(correctCount);
+
+  const bars = 21;
+  const heights = [
+    18, 25, 35, 45, 55, 65, 75,
+    90, 105, 115, 120, 115, 105,
+    90, 75, 65, 55, 45, 35, 25, 18
+  ];
+
+  // 기존 계산 유지
+  const effectivePercent = 100 - percent;
+  const filledBars = Math.round(bars * (effectivePercent / 100));
+
+  // ⭐ 결과 화면 HTML
+  quizBox.innerHTML = `
+    <h1 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 20px; color:#000;">
+      ${correctCount}개 맞히셨습니다
+    </h1>
+
+    <div id="barWrapper" style="
+      display:flex;
+      align-items:flex-end;
+      justify-content:center;
+      gap:6px;
+      height:150px;
+      margin: 20px 0 20px 0;
+    ">
+      ${heights
+        .map(
+          (h, i) => `
+        <div class="bar" data-h="${h}" data-fill="${i < filledBars ? '1':'0'}"
+          style="
+            width:13px;
+            height:0px;
+            border-radius:6px;
+            background:transparent;
+            border:2px solid #000;
+            transition:height 0.35s, background 0.35s;
+          ">
+        </div>
+      `
+        )
+        .join("")}
+    </div>
+
+    <div style="font-size:1.4rem; font-weight:700; margin-top:5px; color:#000;">
+      당신은 <span style="color:#000;">상위 ${percent}%</span>입니다
+    </div>
+
+    <!-- ⭐ 점수대별 칭찬 메시지 추가 부분 -->
+    <div style="margin-top:15px; font-size:1.2rem; font-weight:600; color:#444;">
+      ${message}
+    </div>
+
+    <button onclick="location.reload()" 
+      style="
+        margin-top: 25px;
+        padding: 12px 18px;
+        width: 100%;
+        background: #ffffff;
+        border: 2px solid #7a5533;
+        border-radius: 14px;
+        font-size: 1rem;
+        cursor: pointer;
+      ">
+      다시하기
+    </button>
+  `;
+
+// ⭐ 막대 채우기 애니메이션
+setTimeout(() => {
+  const barElements = document.querySelectorAll(".bar");
+  const totalBars = barElements.length;
+
+  const emptyBars = Math.round(1 + (percent / 100) * (totalBars - 1));
+
+  // ⭐ 퍼센트에 따라 막대 색 결정
+  const barColor = getBarColor(percent);
+
+  barElements.forEach((bar, index) => {
+    setTimeout(() => {
+      const baseHeight = parseFloat(bar.getAttribute("data-h"));
+
+      const isEmpty = index >= (totalBars - emptyBars);
+
+      if (isEmpty) {
+        bar.style.height = baseHeight + "px";
+        bar.style.background = "transparent";
+        bar.style.border = "2px solid #000";
+      } else {
+        bar.style.height = baseHeight + "px";
+        bar.style.background = barColor;      // ← 색 자동 적용
+        bar.style.border = "2px solid " + barColor;
+      }
+
+    }, index * 60);
+  });
+}, 50);
+
+}
+
+  /* ⬇ 그래프 자동 차오르는 부분 ⬇ */
+  setTimeout(() => {
+    document.getElementById("score-bar").style.width = percent + "%";
+  }, 100);
+
+
+  </script>
+</body>
+</html>
